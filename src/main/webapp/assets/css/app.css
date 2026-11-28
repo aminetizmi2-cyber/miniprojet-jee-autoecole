@@ -1,0 +1,33 @@
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    color: #182b3b;
+    background: #f3f6fa;
+    font-family: system-ui, sans-serif;
+}
+
+.conteneur {
+    width: calc(100% - 2rem);
+    max-width: 64rem;
+    margin-inline: auto;
+}
+
+.entete-site {
+    padding-block: 1rem;
+    color: white;
+    background: #14344d;
+    font-weight: 600;
+}
+
+.contenu {
+    flex: 1;
+    padding-block: 2rem;
+}
+
+.pied-site {
+    padding-block: 1rem;
+    border-top: 1px solid #d7dfe8;
+    background: white;
+}

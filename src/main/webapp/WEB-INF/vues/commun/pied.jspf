@@ -1,0 +1,7 @@
+<%@ page pageEncoding="UTF-8" %>
+    </main>
+    <footer class="pied-site">
+        <div class="conteneur">EST Kh&eacute;nifra &middot; Mini-projet MVC/JEE</div>
+    </footer>
+</body>
+</html>
