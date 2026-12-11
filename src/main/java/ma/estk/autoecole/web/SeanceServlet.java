@@ -13,10 +13,19 @@ import ma.estk.autoecole.modele.Seance;
 import ma.estk.autoecole.service.MetierException;
 import ma.estk.autoecole.service.SeanceService;
 
-@WebServlet("/seances")
+@WebServlet("/app/seances")
 public class SeanceServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
-    private final SeanceService seanceService = new SeanceService();
+    private SeanceService seanceService;
+
+    @Override
+    public void init() throws ServletException {
+        Object attribut = getServletContext().getAttribute("serviceSeance");
+        if (!(attribut instanceof SeanceService service)) {
+            throw new ServletException("Le service Séances n'est pas configuré.");
+        }
+        seanceService = service;
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -68,7 +77,7 @@ public class SeanceServlet extends HttpServlet {
                 Long id = parseLong(req.getParameter("id"));
                 String nouveauStatut = req.getParameter("statut");
                 seanceService.changerStatutSeance(id, nouveauStatut);
-                resp.sendRedirect(req.getContextPath() + "/seances?succes=statut");
+                resp.sendRedirect(req.getContextPath() + "/app/seances?succes=statut");
             } catch (MetierException e) {
                 req.setAttribute("erreur", e.getMessage());
                 doGet(req, resp);
@@ -76,15 +85,18 @@ public class SeanceServlet extends HttpServlet {
             return;
         }
 
-        // حفظ حصة جديدة أو تعديل حصة موجودة
         Seance seance = extraireSeanceDepuisRequete(req);
+        if (req.getParameter("id") != null && seance.getId() == null) {
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Identifiant de séance invalide.");
+            return;
+        }
         try {
             if (seance.getId() == null) {
                 seanceService.planifierSeance(seance);
-                resp.sendRedirect(req.getContextPath() + "/seances?succes=creation");
+                resp.sendRedirect(req.getContextPath() + "/app/seances?succes=creation");
             } else {
                 seanceService.modifierSeance(seance);
-                resp.sendRedirect(req.getContextPath() + "/seances?succes=modification");
+                resp.sendRedirect(req.getContextPath() + "/app/seances?succes=modification");
             }
         } catch (MetierException e) {
             req.setAttribute("erreur", e.getMessage());
@@ -132,7 +144,8 @@ public class SeanceServlet extends HttpServlet {
             return null;
         }
         try {
-            return Long.parseLong(val.trim());
+            long id = Long.parseLong(val.trim());
+            return id > 0 ? id : null;
         } catch (NumberFormatException e) {
             return null;
         }

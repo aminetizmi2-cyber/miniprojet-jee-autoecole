@@ -6,13 +6,10 @@
     String succes = request.getParameter("succes");
     DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 %>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Gestion des Séances - Auto-école</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ include file="/WEB-INF/vues/commun/entete.jspf" %>
+<%@ include file="/WEB-INF/vues/commun/menu.jspf" %>
+
     <style>
         .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.85em; font-weight: bold; }
         .badge-PLANIFIEE { background: #dbeafe; color: #1e40af; }
@@ -25,15 +22,9 @@
         th { background-color: #f3f4f6; }
         .actions-inline { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     </style>
-</head>
-<body>
-<header class="entete-site">
-    <div class="conteneur">Auto-école — Planning des Séances</div>
-</header>
-<main class="conteneur contenu">
     <div style="display:flex; justify-content:space-between; align-items:center;">
         <h2>Liste des séances</h2>
-        <a href="${pageContext.request.contextPath}/seances?action=nouveau" class="btn">+ Planifier une séance</a>
+        <a href="${pageContext.request.contextPath}/app/seances?action=nouveau" class="btn">+ Planifier une séance</a>
     </div>
 
     <% if ("creation".equals(succes)) { %>
@@ -45,7 +36,7 @@
     <% } %>
 
     <% if (erreur != null) { %>
-        <div class="alerte-err"><%= erreur %></div>
+        <div class="alerte-err"><c:out value="${requestScope.erreur}"/></div>
     <% } %>
 
     <table>
@@ -65,28 +56,30 @@
         <% if (seances == null || seances.isEmpty()) { %>
             <tr><td colspan="8" style="text-align:center;">Aucune séance enregistrée.</td></tr>
         <% } else {
-            for (Seance s : seances) { %>
+            for (Seance s : seances) {
+                pageContext.setAttribute("seanceLigne", s);
+            %>
             <tr>
                 <td><%= s.getId() %></td>
-                <td><%= s.getCandidatNomComplet() %></td>
-                <td><%= s.getMoniteurNomComplet() %></td>
+                <td><c:out value="${seanceLigne.candidatNomComplet}"/></td>
+                <td><c:out value="${seanceLigne.moniteurNomComplet}"/></td>
                 <td><%= s.getDebut() != null ? s.getDebut().format(fmt) : "" %></td>
                 <td><%= s.getFin() != null ? s.getFin().format(fmt) : "" %></td>
                 <td><span class="badge badge-<%= s.getStatut() %>"><%= s.getStatut() %></span></td>
-                <td><%= s.getNotes() != null ? s.getNotes() : "" %></td>
+                <td><c:out value="${seanceLigne.notes}"/></td>
                 <td>
                     <% if ("PLANIFIEE".equals(s.getStatut())) { %>
                     <div class="actions-inline">
-                        <a href="${pageContext.request.contextPath}/seances?action=modifier&id=<%= s.getId() %>">Modifier</a>
+                        <a href="${pageContext.request.contextPath}/app/seances?action=modifier&id=<%= s.getId() %>">Modifier</a>
 
-                        <form method="post" action="${pageContext.request.contextPath}/seances" style="margin:0;">
+                        <form method="post" action="${pageContext.request.contextPath}/app/seances" style="margin:0;">
                             <input type="hidden" name="action" value="statut">
                             <input type="hidden" name="id" value="<%= s.getId() %>">
                             <input type="hidden" name="statut" value="TERMINEE">
                             <button type="submit">Terminer</button>
                         </form>
 
-                        <form method="post" action="${pageContext.request.contextPath}/seances" style="margin:0;">
+                        <form method="post" action="${pageContext.request.contextPath}/app/seances" style="margin:0;">
                             <input type="hidden" name="action" value="statut">
                             <input type="hidden" name="id" value="<%= s.getId() %>">
                             <input type="hidden" name="statut" value="ANNULEE">
@@ -102,6 +95,4 @@
            } %>
         </tbody>
     </table>
-</main>
-</body>
-</html>
+<%@ include file="/WEB-INF/vues/commun/pied.jspf" %>

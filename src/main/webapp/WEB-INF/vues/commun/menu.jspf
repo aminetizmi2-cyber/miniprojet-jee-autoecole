@@ -7,6 +7,7 @@
 
     <a href="${pageContext.request.contextPath}/app/candidats">Candidats</a>
     <a href="${pageContext.request.contextPath}/app/moniteurs">Moniteurs</a>
+    <a href="${pageContext.request.contextPath}/app/seances">Séances</a>
 
     <form method="post" action="${pageContext.request.contextPath}/deconnexion">
         <button type="submit">Se d&eacute;connecter</button>

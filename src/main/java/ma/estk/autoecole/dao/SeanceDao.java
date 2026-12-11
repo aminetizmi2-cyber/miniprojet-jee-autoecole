@@ -9,13 +9,17 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import javax.naming.NamingException;
-import ma.estk.autoecole.config.SourceDonnees;
+import javax.sql.DataSource;
 import ma.estk.autoecole.modele.Seance;
 
 public class SeanceDao {
+    private final DataSource source;
 
-    public List<Seance> listerTout() throws SQLException, NamingException {
+    public SeanceDao(DataSource source) {
+        this.source = source;
+    }
+
+    public List<Seance> listerTout() throws SQLException {
         String sql = "SELECT s.*, "
                    + "CONCAT(c.prenom, ' ', c.nom) AS candidat_nom, "
                    + "CONCAT(m.prenom, ' ', m.nom) AS moniteur_nom "
@@ -25,7 +29,7 @@ public class SeanceDao {
                    + "ORDER BY s.debut DESC";
 
         List<Seance> seances = new ArrayList<>();
-        try (Connection conn = SourceDonnees.obtenir().getConnection();
+        try (Connection conn = source.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
@@ -35,7 +39,7 @@ public class SeanceDao {
         return seances;
     }
 
-    public Seance trouverParId(Long id) throws SQLException, NamingException {
+    public Seance trouverParId(Long id) throws SQLException {
         String sql = "SELECT s.*, "
                    + "CONCAT(c.prenom, ' ', c.nom) AS candidat_nom, "
                    + "CONCAT(m.prenom, ' ', m.nom) AS moniteur_nom "
@@ -44,7 +48,7 @@ public class SeanceDao {
                    + "JOIN moniteur m ON s.moniteur_id = m.id "
                    + "WHERE s.id = ?";
 
-        try (Connection conn = SourceDonnees.obtenir().getConnection();
+        try (Connection conn = source.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -56,11 +60,11 @@ public class SeanceDao {
         return null;
     }
 
-    public void creer(Seance seance) throws SQLException, NamingException {
+    public void creer(Seance seance) throws SQLException {
         String sql = "INSERT INTO seance (candidat_id, moniteur_id, debut, fin, statut, notes) "
                    + "VALUES (?, ?, ?, ?, ?, ?)";
 
-        try (Connection conn = SourceDonnees.obtenir().getConnection();
+        try (Connection conn = source.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, seance.getCandidatId());
             ps.setLong(2, seance.getMoniteurId());
@@ -78,11 +82,11 @@ public class SeanceDao {
         }
     }
 
-    public void modifier(Seance seance) throws SQLException, NamingException {
+    public void modifier(Seance seance) throws SQLException {
         String sql = "UPDATE seance SET candidat_id = ?, moniteur_id = ?, debut = ?, fin = ?, statut = ?, notes = ? "
                    + "WHERE id = ?";
 
-        try (Connection conn = SourceDonnees.obtenir().getConnection();
+        try (Connection conn = source.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, seance.getCandidatId());
             ps.setLong(2, seance.getMoniteurId());
@@ -95,10 +99,10 @@ public class SeanceDao {
         }
     }
 
-    public void changerStatut(Long id, String nouveauStatut) throws SQLException, NamingException {
+    public void changerStatut(Long id, String nouveauStatut) throws SQLException {
         String sql = "UPDATE seance SET statut = ? WHERE id = ?";
 
-        try (Connection conn = SourceDonnees.obtenir().getConnection();
+        try (Connection conn = source.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, nouveauStatut);
             ps.setLong(2, id);
@@ -107,14 +111,14 @@ public class SeanceDao {
     }
 
     public boolean aConflitHoraire(Long moniteurId, Long candidatId, LocalDateTime debut, LocalDateTime fin, Long exclureSeanceId)
-            throws SQLException, NamingException {
+            throws SQLException {
         String sql = "SELECT COUNT(*) FROM seance "
                    + "WHERE statut <> 'ANNULEE' "
                    + "AND (moniteur_id = ? OR candidat_id = ?) "
                    + "AND (debut < ? AND fin > ?) "
                    + (exclureSeanceId != null ? "AND id <> ?" : "");
 
-        try (Connection conn = SourceDonnees.obtenir().getConnection();
+        try (Connection conn = source.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, moniteurId);
             ps.setLong(2, candidatId);
@@ -125,23 +129,6 @@ public class SeanceDao {
             }
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() && rs.getInt(1) > 0;
-            }
-        }
-    }
-
-    public int compterSeancesActivesCandidat(Long candidatId, Long exclureSeanceId) throws SQLException, NamingException {
-        String sql = "SELECT COUNT(*) FROM seance "
-                   + "WHERE candidat_id = ? AND statut IN ('PLANIFIEE', 'TERMINEE') "
-                   + (exclureSeanceId != null ? "AND id <> ?" : "");
-
-        try (Connection conn = SourceDonnees.obtenir().getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, candidatId);
-            if (exclureSeanceId != null) {
-                ps.setLong(2, exclureSeanceId);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : 0;
             }
         }
     }

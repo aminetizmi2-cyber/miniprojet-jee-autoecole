@@ -7,32 +7,23 @@
     Map<Long, String> moniteurs = (Map<Long, String>) request.getAttribute("moniteurs");
     String erreur = (String) request.getAttribute("erreur");
 %>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><%= estModification ? "Modifier une séance" : "Planifier une séance" %></title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ include file="/WEB-INF/vues/commun/entete.jspf" %>
+<%@ include file="/WEB-INF/vues/commun/menu.jspf" %>
+
     <style>
         .champ { margin-bottom: 12px; }
         .champ label { display: block; font-weight: bold; margin-bottom: 4px; }
         .champ select, .champ input, .champ textarea { width: 100%; max-width: 450px; padding: 8px; }
         .alerte-err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 5px; margin-bottom: 15px; }
     </style>
-</head>
-<body>
-<header class="entete-site">
-    <div class="conteneur">Auto-école — <%= estModification ? "Modification de séance" : "Nouvelle séance" %></div>
-</header>
-<main class="conteneur contenu">
     <h2><%= estModification ? "Modifier la séance #" + seance.getId() : "Planifier une nouvelle séance" %></h2>
 
     <% if (erreur != null) { %>
-        <div class="alerte-err"><%= erreur %></div>
+        <div class="alerte-err"><c:out value="${requestScope.erreur}"/></div>
     <% } %>
 
-    <form method="post" action="${pageContext.request.contextPath}/seances">
+    <form method="post" action="${pageContext.request.contextPath}/app/seances">
         <% if (estModification) { %>
             <input type="hidden" name="id" value="<%= seance.getId() %>">
         <% } %>
@@ -45,7 +36,7 @@
                     for (Map.Entry<Long, String> entry : candidats.entrySet()) {
                         boolean selected = (seance != null && entry.getKey().equals(seance.getCandidatId()));
                 %>
-                    <option value="<%= entry.getKey() %>" <%= selected ? "selected" : "" %>><%= entry.getValue() %></option>
+                    <option value="<%= entry.getKey() %>" <%= selected ? "selected" : "" %>><% pageContext.setAttribute("libelleSeance", entry.getValue()); %><c:out value="${libelleSeance}"/></option>
                 <%  }
                    } %>
             </select>
@@ -59,7 +50,7 @@
                     for (Map.Entry<Long, String> entry : moniteurs.entrySet()) {
                         boolean selected = (seance != null && entry.getKey().equals(seance.getMoniteurId()));
                 %>
-                    <option value="<%= entry.getKey() %>" <%= selected ? "selected" : "" %>><%= entry.getValue() %></option>
+                    <option value="<%= entry.getKey() %>" <%= selected ? "selected" : "" %>><% pageContext.setAttribute("libelleSeance", entry.getValue()); %><c:out value="${libelleSeance}"/></option>
                 <%  }
                    } %>
             </select>
@@ -79,12 +70,10 @@
 
         <div class="champ">
             <label for="notes">Notes (optionnel)</label>
-            <textarea id="notes" name="notes" rows="3" maxlength="255"><%= (seance != null && seance.getNotes() != null) ? seance.getNotes() : "" %></textarea>
+            <textarea id="notes" name="notes" rows="3" maxlength="255"><c:out value="${requestScope.seance.notes}"/></textarea>
         </div>
 
         <button type="submit"><%= estModification ? "Enregistrer les modifications" : "Planifier la séance" %></button>
-        <a href="${pageContext.request.contextPath}/seances" style="margin-left:10px;">Annuler</a>
+        <a href="${pageContext.request.contextPath}/app/seances" style="margin-left:10px;">Annuler</a>
     </form>
-</main>
-</body>
-</html>
+<%@ include file="/WEB-INF/vues/commun/pied.jspf" %>
