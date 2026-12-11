@@ -14,13 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Implémentation JDBC de CandidatDao (MySQL 8).
- * Toutes les requêtes utilisent PreparedStatement et try-with-resources.
- */
 public class JdbcCandidatDao implements CandidatDao {
-
-    /** Codes d'erreur MySQL traduits en exceptions du DAO. */
     private static final int MYSQL_DOUBLON = 1062;
     private static final int MYSQL_CLE_ETRANGERE_PARENT = 1451;
 
@@ -155,10 +149,6 @@ public class JdbcCandidatDao implements CandidatDao {
         }
     }
 
-    /**
-     * Décompte partagé avec M2 : séances PLANIFIEE ou TERMINEE du candidat
-     * (ANNULEE exclue). idExclu = null : aucune séance exclue.
-     */
     @Override
     public int compterLeconsComptabilisees(long candidatId, Long idExclu) throws SQLException {
         String sql = "SELECT COUNT(*) FROM seance "
@@ -194,7 +184,6 @@ public class JdbcCandidatDao implements CandidatDao {
         return c;
     }
 
-    /** Traduit un doublon MySQL (1062) en CinDejaUtiliseException ; sinon renvoie l'erreur telle quelle. */
     private SQLException traduireCin(SQLException e) {
         if (e.getErrorCode() == MYSQL_DOUBLON) {
             return new CinDejaUtiliseException("Ce CIN est déjà utilisé par un autre candidat.", e);
@@ -202,7 +191,6 @@ public class JdbcCandidatDao implements CandidatDao {
         return e;
     }
 
-    /** Neutralise \, % et _ pour que la saisie soit cherchée telle quelle dans LIKE. */
     private String echapperLike(String texte) {
         return texte.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }

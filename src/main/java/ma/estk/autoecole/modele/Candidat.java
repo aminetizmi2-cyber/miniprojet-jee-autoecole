@@ -2,14 +2,7 @@ package ma.estk.autoecole.modele;
 
 import java.time.LocalDate;
 
-/**
- * Candidat à l'auto-école (table candidat).
- * Contrat v2 : Candidat(id, nom, prenom, cin, email, telephone,
- * dateInscription, statut, nbLeconsForfait).
- * statut : "ACTIF" ou "INACTIF" (String, pas d'enum : convention d'équipe).
- */
 public class Candidat {
-
     public static final String STATUT_ACTIF = "ACTIF";
     public static final String STATUT_INACTIF = "INACTIF";
 
