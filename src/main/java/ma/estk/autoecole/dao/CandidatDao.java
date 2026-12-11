@@ -12,6 +12,24 @@ import java.util.Optional;
  */
 public interface CandidatDao {
 
+    /** Levée par creer/modifier quand le CIN existe déjà (contrainte UNIQUE). */
+    class CinDejaUtiliseException extends SQLException {
+        private static final long serialVersionUID = 1L;
+
+        public CinDejaUtiliseException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    /** Levée par supprimer quand le candidat est lié à des séances (FK RESTRICT). */
+    class CandidatLieException extends SQLException {
+        private static final long serialVersionUID = 1L;
+
+        public CandidatLieException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
     /**
      * Liste les candidats.
      *
@@ -22,11 +40,17 @@ public interface CandidatDao {
 
     Optional<Candidat> trouverParId(long id) throws SQLException;
 
-    /** Insère le candidat et renseigne son id généré dans l'objet reçu. */
+    /**
+     * Insère le candidat et renseigne son id généré dans l'objet reçu.
+     *
+     * @throws CinDejaUtiliseException si le CIN existe déjà
+     */
     void creer(Candidat candidat) throws SQLException;
 
+    /** @throws CinDejaUtiliseException si le CIN existe déjà pour un autre candidat */
     void modifier(Candidat candidat) throws SQLException;
 
+    /** @throws CandidatLieException si des séances référencent ce candidat */
     void supprimer(long id) throws SQLException;
 
     /** Nombre total de candidats. */
