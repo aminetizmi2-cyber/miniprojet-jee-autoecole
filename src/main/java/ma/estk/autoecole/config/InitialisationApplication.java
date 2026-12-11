@@ -8,9 +8,12 @@ import javax.sql.DataSource;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
+import ma.estk.autoecole.dao.jdbc.JdbcMoniteurDao;
 import ma.estk.autoecole.dao.jdbc.JdbcUtilisateurDao;
 import ma.estk.autoecole.service.AuthService;
+import ma.estk.autoecole.service.MoniteurService;
 import ma.estk.autoecole.service.impl.AuthServiceImpl;
+import ma.estk.autoecole.service.impl.MoniteurServiceImpl;
 
 @WebListener
 public final class InitialisationApplication implements ServletContextListener {
@@ -29,6 +32,9 @@ public final class InitialisationApplication implements ServletContextListener {
 
             AuthService serviceAuth = new AuthServiceImpl(new JdbcUtilisateurDao(source));
             evenement.getServletContext().setAttribute("serviceAuth", serviceAuth);
+
+            MoniteurService serviceMoniteur = new MoniteurServiceImpl(new JdbcMoniteurDao(source));
+            evenement.getServletContext().setAttribute("serviceMoniteur", serviceMoniteur);
         } catch (NamingException | SQLException erreur) {
             throw new IllegalStateException(
                     "Impossible d'initialiser jdbc/AutoEcoleDB.", erreur);
