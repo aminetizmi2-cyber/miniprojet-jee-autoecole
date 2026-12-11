@@ -3,21 +3,32 @@ package ma.estk.autoecole.config;
 import java.sql.Connection;
 import java.sql.SQLException;
 import javax.naming.NamingException;
+import javax.sql.DataSource;
+
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
+import ma.estk.autoecole.dao.jdbc.JdbcUtilisateurDao;
+import ma.estk.autoecole.service.AuthService;
+import ma.estk.autoecole.service.impl.AuthServiceImpl;
 
 @WebListener
 public final class InitialisationApplication implements ServletContextListener {
     @Override
     public void contextInitialized(ServletContextEvent evenement) {
-        try (Connection connexion = SourceDonnees.obtenir().getConnection()) {
-            if (!connexion.isValid(5)) {
-                throw new SQLException("La connexion JDBC n'est pas valide.");
+        try {
+            DataSource source = SourceDonnees.obtenir();
+
+            try (Connection connexion = source.getConnection()) {
+                if (!connexion.isValid(5)) {
+                    throw new SQLException("La connexion JDBC n'est pas valide.");
+                }
+                evenement.getServletContext().log(
+                        "AutoEcoleDB : connexion JDBC valide (" + connexion.getCatalog() + ")");
             }
 
-            evenement.getServletContext().log(
-                    "AutoEcoleDB : connexion JDBC valide (" + connexion.getCatalog() + ")");
+            AuthService serviceAuth = new AuthServiceImpl(new JdbcUtilisateurDao(source));
+            evenement.getServletContext().setAttribute("serviceAuth", serviceAuth);
         } catch (NamingException | SQLException erreur) {
             throw new IllegalStateException(
                     "Impossible d'initialiser jdbc/AutoEcoleDB.", erreur);
