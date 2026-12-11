@@ -10,4 +10,19 @@
     (<c:out value="${sessionScope.utilisateurConnecte.role}"/>).
 </p>
 
+<dl class="statistiques-dashboard">
+    <div>
+        <dt>Candidats</dt>
+        <dd><c:out value="${requestScope.totalCandidats}"/></dd>
+    </div>
+    <div>
+        <dt>Moniteurs actifs</dt>
+        <dd><c:out value="${requestScope.totalMoniteursActifs}"/></dd>
+    </div>
+    <div>
+        <dt>Séances planifiées</dt>
+        <dd><c:out value="${requestScope.totalSeancesPlanifiees}"/></dd>
+    </div>
+</dl>
+
 <%@ include file="/WEB-INF/vues/commun/pied.jspf" %>
