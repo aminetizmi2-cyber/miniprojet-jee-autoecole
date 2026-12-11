@@ -3,6 +3,7 @@
 <c:set var="base" value="${pageContext.request.contextPath}/app/candidats"/>
 <c:set var="modification" value="${candidat.id gt 0}"/>
 <%@ include file="/WEB-INF/vues/commun/entete.jspf" %>
+<%@ include file="/WEB-INF/vues/commun/menu.jspf" %>
 <style>
     .cand-formulaire { max-width: 36rem; padding: 1.2rem; background: white; border: 1px solid #d7dfe8; border-radius: 6px; }
     .cand-champ { margin-bottom: 1rem; }

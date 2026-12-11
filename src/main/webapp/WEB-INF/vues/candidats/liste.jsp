@@ -2,6 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="base" value="${pageContext.request.contextPath}/app/candidats"/>
 <%@ include file="/WEB-INF/vues/commun/entete.jspf" %>
+<%@ include file="/WEB-INF/vues/commun/menu.jspf" %>
 <style>
     .cand-barre { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
     .cand-filtre { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }

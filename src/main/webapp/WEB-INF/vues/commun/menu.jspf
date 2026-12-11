@@ -5,6 +5,7 @@
         Tableau de bord
     </a>
 
+    <a href="${pageContext.request.contextPath}/app/candidats">Candidats</a>
     <a href="${pageContext.request.contextPath}/app/moniteurs">Moniteurs</a>
 
     <form method="post" action="${pageContext.request.contextPath}/deconnexion">
