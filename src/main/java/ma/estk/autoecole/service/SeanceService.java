@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -18,6 +19,7 @@ import ma.estk.autoecole.modele.Seance;
 public class SeanceService {
 
     private static final Logger JOURNAL = Logger.getLogger(SeanceService.class.getName());
+    private static final Set<String> STATUTS = Set.of("PLANIFIEE", "TERMINEE", "ANNULEE");
 
     private final SeanceDao seanceDao;
     private final CandidatDao candidatDao;
@@ -29,9 +31,12 @@ public class SeanceService {
         this.moniteurDao = moniteurDao;
     }
 
-    public List<Seance> listerToutesLesSeances() throws MetierException {
+    public List<Seance> lister(Long candidatId, String statut) throws MetierException {
+        if (statut != null && !STATUTS.contains(statut)) {
+            throw new MetierException("Statut de séance invalide.");
+        }
         try {
-            return seanceDao.listerTout();
+            return seanceDao.lister(candidatId, statut);
         } catch (SQLException e) {
             throw erreurTechnique("Impossible de charger les séances.", e);
         }
@@ -122,10 +127,28 @@ public class SeanceService {
         }
     }
 
+    public void supprimer(long id) throws MetierException {
+        try {
+            if (!seanceDao.supprimer(id)) {
+                throw new MetierException("Séance introuvable.");
+            }
+        } catch (SQLException erreur) {
+            throw erreurTechnique("Impossible de supprimer la séance.", erreur);
+        }
+    }
+
+    public Map<Long, String> listerCandidats() throws MetierException {
+        return listerCandidats(null);
+    }
+
     public Map<Long, String> listerCandidatsActifs() throws MetierException {
+        return listerCandidats("ACTIF");
+    }
+
+    private Map<Long, String> listerCandidats(String statut) throws MetierException {
         Map<Long, String> candidats = new LinkedHashMap<>();
         try {
-            for (Candidat candidat : candidatDao.lister(null, "ACTIF")) {
+            for (Candidat candidat : candidatDao.lister(null, statut)) {
                 String libelle = candidat.getPrenom() + " " + candidat.getNom()
                         + " (" + candidat.getCin() + " - Forfait: " + candidat.getNbLeconsForfait() + ")";
                 candidats.put(candidat.getId(), libelle);

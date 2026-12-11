@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,21 +20,28 @@ public class SeanceDao {
         this.source = source;
     }
 
-    public List<Seance> listerTout() throws SQLException {
+    public List<Seance> lister(Long candidatId, String statut) throws SQLException {
         String sql = "SELECT s.*, "
                    + "CONCAT(c.prenom, ' ', c.nom) AS candidat_nom, "
                    + "CONCAT(m.prenom, ' ', m.nom) AS moniteur_nom "
                    + "FROM seance s "
                    + "JOIN candidat c ON s.candidat_id = c.id "
                    + "JOIN moniteur m ON s.moniteur_id = m.id "
-                   + "ORDER BY s.debut DESC";
+                   + "WHERE (? IS NULL OR s.candidat_id = ?) "
+                   + "AND (? IS NULL OR s.statut = ?) "
+                   + "ORDER BY s.debut DESC, s.id DESC";
 
         List<Seance> seances = new ArrayList<>();
         try (Connection conn = source.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                seances.add(mapper(rs));
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setObject(1, candidatId, Types.BIGINT);
+            ps.setObject(2, candidatId, Types.BIGINT);
+            ps.setString(3, statut);
+            ps.setString(4, statut);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    seances.add(mapper(rs));
+                }
             }
         }
         return seances;
@@ -130,6 +138,25 @@ public class SeanceDao {
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() && rs.getInt(1) > 0;
             }
+        }
+    }
+
+    public boolean supprimer(long id) throws SQLException {
+        String sql = "DELETE FROM seance WHERE id = ?";
+        try (Connection conn = source.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    public long compterPlanifiees() throws SQLException {
+        String sql = "SELECT COUNT(*) FROM seance WHERE statut = 'PLANIFIEE'";
+        try (Connection conn = source.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getLong(1);
         }
     }
 

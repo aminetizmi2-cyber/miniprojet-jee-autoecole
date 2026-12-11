@@ -5,7 +5,7 @@
     boolean estModification = (seance != null && seance.getId() != null);
     Map<Long, String> candidats = (Map<Long, String>) request.getAttribute("candidats");
     Map<Long, String> moniteurs = (Map<Long, String>) request.getAttribute("moniteurs");
-    String erreur = (String) request.getAttribute("erreur");
+    String erreur = (String) request.getAttribute("erreurs");
 %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ include file="/WEB-INF/vues/commun/entete.jspf" %>
@@ -20,10 +20,10 @@
     <h2><%= estModification ? "Modifier la séance #" + seance.getId() : "Planifier une nouvelle séance" %></h2>
 
     <% if (erreur != null) { %>
-        <div class="alerte-err"><c:out value="${requestScope.erreur}"/></div>
+        <div class="alerte-err"><c:out value="${requestScope.erreurs}"/></div>
     <% } %>
 
-    <form method="post" action="${pageContext.request.contextPath}/app/seances">
+    <form method="post" action="${pageContext.request.contextPath}/app/seances/${not empty requestScope.seance.id ? 'modifier' : 'creer'}">
         <% if (estModification) { %>
             <input type="hidden" name="id" value="<%= seance.getId() %>">
         <% } %>

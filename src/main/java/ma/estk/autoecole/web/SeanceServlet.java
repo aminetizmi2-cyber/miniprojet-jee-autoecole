@@ -1,152 +1,208 @@
 package ma.estk.autoecole.web;
 
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
-import java.util.List;
+import jakarta.servlet.http.HttpSession;
 import ma.estk.autoecole.modele.Seance;
 import ma.estk.autoecole.service.MetierException;
 import ma.estk.autoecole.service.SeanceService;
 
-@WebServlet("/app/seances")
-public class SeanceServlet extends HttpServlet {
-    private static final long serialVersionUID = 1L;
-    private SeanceService seanceService;
+@WebServlet("/app/seances/*")
+public final class SeanceServlet extends HttpServlet {
+    private static final String ROUTE = "/app/seances";
+    private static final String VUES = "/WEB-INF/vues/seances/";
+    private static final String FLASH = "messageSuccesSeance";
+
+    private SeanceService service;
 
     @Override
     public void init() throws ServletException {
         Object attribut = getServletContext().getAttribute("serviceSeance");
-        if (!(attribut instanceof SeanceService service)) {
+        if (!(attribut instanceof SeanceService serviceSeance)) {
             throw new ServletException("Le service Séances n'est pas configuré.");
         }
-        seanceService = service;
+        service = serviceSeance;
     }
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setCharacterEncoding("UTF-8");
-        String action = req.getParameter("action");
-        if (action == null || action.isBlank()) {
-            action = "lister";
-        }
-
+    protected void doGet(HttpServletRequest requete, HttpServletResponse reponse)
+            throws ServletException, IOException {
         try {
-            switch (action) {
-                case "nouveau":
-                    chargerListesFormulaire(req);
-                    req.getRequestDispatcher("/WEB-INF/vues/seances/formulaire.jsp").forward(req, resp);
-                    break;
-
-                case "modifier":
-                    Long id = parseLong(req.getParameter("id"));
-                    Seance seance = seanceService.trouverSeance(id);
-                    req.setAttribute("seance", seance);
-                    chargerListesFormulaire(req);
-                    req.getRequestDispatcher("/WEB-INF/vues/seances/formulaire.jsp").forward(req, resp);
-                    break;
-
-                case "lister":
-                default:
-                    List<Seance> seances = seanceService.listerToutesLesSeances();
-                    req.setAttribute("seances", seances);
-                    req.getRequestDispatcher("/WEB-INF/vues/seances/liste.jsp").forward(req, resp);
-                    break;
+            switch (actionGet(requete)) {
+                case "/", "/lister" -> afficherListe(requete, reponse);
+                case "/nouveau" -> afficherFormulaire(requete, reponse, new Seance());
+                case "/modifier" -> afficherFormulaire(requete, reponse,
+                        service.trouverSeance(lireId(requete.getParameter("id"))));
+                default -> reponse.sendError(HttpServletResponse.SC_NOT_FOUND);
             }
-        } catch (MetierException e) {
-            req.setAttribute("erreur", e.getMessage());
-            try {
-                req.setAttribute("seances", seanceService.listerToutesLesSeances());
-            } catch (MetierException ignored) {
-            }
-            req.getRequestDispatcher("/WEB-INF/vues/seances/liste.jsp").forward(req, resp);
+        } catch (MetierException erreur) {
+            requete.setAttribute("erreurs", erreur.getMessage());
+            afficherListe(requete, reponse);
         }
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setCharacterEncoding("UTF-8");
-        String action = req.getParameter("action");
+    protected void doPost(HttpServletRequest requete, HttpServletResponse reponse)
+            throws ServletException, IOException {
+        requete.setCharacterEncoding("UTF-8");
 
-        if ("statut".equals(action)) {
-            try {
-                Long id = parseLong(req.getParameter("id"));
-                String nouveauStatut = req.getParameter("statut");
-                seanceService.changerStatutSeance(id, nouveauStatut);
-                resp.sendRedirect(req.getContextPath() + "/app/seances?succes=statut");
-            } catch (MetierException e) {
-                req.setAttribute("erreur", e.getMessage());
-                doGet(req, resp);
-            }
-            return;
-        }
-
-        Seance seance = extraireSeanceDepuisRequete(req);
-        if (req.getParameter("id") != null && seance.getId() == null) {
-            resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Identifiant de séance invalide.");
-            return;
-        }
         try {
-            if (seance.getId() == null) {
-                seanceService.planifierSeance(seance);
-                resp.sendRedirect(req.getContextPath() + "/app/seances?succes=creation");
+            switch (actionPost(requete)) {
+                case "/creer" -> enregistrer(requete, reponse, false);
+                case "/modifier" -> modifier(requete, reponse);
+                case "/supprimer" -> {
+                    service.supprimer(lireId(requete.getParameter("id")));
+                    redirigerAvecSucces(requete, reponse, "Séance supprimée.");
+                }
+                default -> reponse.sendError(HttpServletResponse.SC_NOT_FOUND);
+            }
+        } catch (MetierException erreur) {
+            reponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            requete.setAttribute("erreurs", erreur.getMessage());
+            afficherListe(requete, reponse);
+        }
+    }
+
+    private void modifier(HttpServletRequest requete, HttpServletResponse reponse)
+            throws MetierException, ServletException, IOException {
+        if ("statut".equals(requete.getParameter("action"))) {
+            service.changerStatutSeance(lireId(requete.getParameter("id")), requete.getParameter("statut"));
+            redirigerAvecSucces(requete, reponse, "Statut de la séance mis à jour.");
+            return;
+        }
+        enregistrer(requete, reponse, true);
+    }
+
+    private void enregistrer(HttpServletRequest requete, HttpServletResponse reponse,
+                             boolean modification)
+            throws MetierException, ServletException, IOException {
+        Seance seance = new Seance();
+        if (modification) {
+            seance.setId(lireId(requete.getParameter("id")));
+        }
+        seance.setCandidatId(lireIdOptionnel(requete.getParameter("candidatId")));
+        seance.setMoniteurId(lireIdOptionnel(requete.getParameter("moniteurId")));
+        seance.setDebut(lireDate(requete.getParameter("debut")));
+        seance.setFin(lireDate(requete.getParameter("fin")));
+        seance.setNotes(requete.getParameter("notes"));
+
+        try {
+            if (modification) {
+                service.modifierSeance(seance);
             } else {
-                seanceService.modifierSeance(seance);
-                resp.sendRedirect(req.getContextPath() + "/app/seances?succes=modification");
+                service.planifierSeance(seance);
             }
-        } catch (MetierException e) {
-            req.setAttribute("erreur", e.getMessage());
-            req.setAttribute("seance", seance);
-            try {
-                chargerListesFormulaire(req);
-            } catch (MetierException ignored) {
-            }
-            req.getRequestDispatcher("/WEB-INF/vues/seances/formulaire.jsp").forward(req, resp);
-        }
-    }
-
-    private void chargerListesFormulaire(HttpServletRequest req) throws MetierException {
-        req.setAttribute("candidats", seanceService.listerCandidatsActifs());
-        req.setAttribute("moniteurs", seanceService.listerMoniteursActifs());
-    }
-
-    private Seance extraireSeanceDepuisRequete(HttpServletRequest req) {
-        Seance s = new Seance();
-        s.setId(parseLong(req.getParameter("id")));
-        s.setCandidatId(parseLong(req.getParameter("candidatId")));
-        s.setMoniteurId(parseLong(req.getParameter("moniteurId")));
-        s.setNotes(req.getParameter("notes"));
-
-        String debutStr = req.getParameter("debut");
-        if (debutStr != null && !debutStr.isBlank()) {
-            try {
-                s.setDebut(LocalDateTime.parse(debutStr));
-            } catch (DateTimeParseException ignored) {
-            }
+        } catch (MetierException erreur) {
+            reponse.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            requete.setAttribute("erreurs", erreur.getMessage());
+            afficherFormulaire(requete, reponse, seance);
+            return;
         }
 
-        String finStr = req.getParameter("fin");
-        if (finStr != null && !finStr.isBlank()) {
-            try {
-                s.setFin(LocalDateTime.parse(finStr));
-            } catch (DateTimeParseException ignored) {
-            }
-        }
-        return s;
+        redirigerAvecSucces(requete, reponse,
+                modification ? "Séance modifiée avec succès." : "Séance planifiée avec succès.");
     }
 
-    private Long parseLong(String val) {
-        if (val == null || val.isBlank()) {
+    private void afficherListe(HttpServletRequest requete, HttpServletResponse reponse)
+            throws ServletException, IOException {
+        String candidatSaisi = requete.getParameter("candidatId");
+        Long candidatId = lireIdOptionnel(candidatSaisi);
+        String statut = requete.getParameter("statut");
+        if (statut != null && statut.isBlank()) {
+            statut = null;
+        }
+        requete.setAttribute("filtreCandidatId", candidatId);
+        requete.setAttribute("filtreStatut", statut);
+
+        try {
+            requete.setAttribute("candidatsFiltre", service.listerCandidats());
+            if (candidatSaisi != null && !candidatSaisi.isBlank() && candidatId == null) {
+                throw new MetierException("Filtre candidat invalide.");
+            }
+            requete.setAttribute("seances", service.lister(candidatId, statut));
+        } catch (MetierException erreur) {
+            if (requete.getAttribute("erreurs") == null) {
+                requete.setAttribute("erreurs", erreur.getMessage());
+            }
+        }
+
+        HttpSession session = requete.getSession(false);
+        if (session != null) {
+            requete.setAttribute("messageSucces", session.getAttribute(FLASH));
+            session.removeAttribute(FLASH);
+        }
+        requete.getRequestDispatcher(VUES + "liste.jsp").forward(requete, reponse);
+    }
+
+    private void afficherFormulaire(HttpServletRequest requete, HttpServletResponse reponse,
+                                     Seance seance)
+            throws MetierException, ServletException, IOException {
+        requete.setAttribute("seance", seance);
+        requete.setAttribute("candidats", service.listerCandidatsActifs());
+        requete.setAttribute("moniteurs", service.listerMoniteursActifs());
+        requete.getRequestDispatcher(VUES + "formulaire.jsp").forward(requete, reponse);
+    }
+
+    private static void redirigerAvecSucces(HttpServletRequest requete, HttpServletResponse reponse,
+                                            String message)
+            throws IOException {
+        requete.getSession().setAttribute(FLASH, message);
+        reponse.sendRedirect(requete.getContextPath() + ROUTE);
+    }
+
+    private static String actionGet(HttpServletRequest requete) {
+        String chemin = requete.getPathInfo();
+        if (chemin != null && !"/".equals(chemin)) {
+            return chemin;
+        }
+        String action = requete.getParameter("action");
+        return action == null || action.isBlank() ? "/" : "/" + action;
+    }
+
+    private static String actionPost(HttpServletRequest requete) {
+        String chemin = requete.getPathInfo();
+        if (chemin != null && !"/".equals(chemin)) {
+            return chemin;
+        }
+        boolean modification = "statut".equals(requete.getParameter("action"))
+                || requete.getParameter("id") != null;
+        return modification ? "/modifier" : "/creer";
+    }
+
+    private static long lireId(String valeur) throws MetierException {
+        Long id = lireIdOptionnel(valeur);
+        if (id == null) {
+            throw new MetierException("Identifiant de séance invalide.");
+        }
+        return id;
+    }
+
+    private static Long lireIdOptionnel(String valeur) {
+        if (valeur == null || valeur.isBlank()) {
             return null;
         }
         try {
-            long id = Long.parseLong(val.trim());
+            long id = Long.parseLong(valeur.strip());
             return id > 0 ? id : null;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException erreur) {
+            return null;
+        }
+    }
+
+    private static LocalDateTime lireDate(String valeur) {
+        if (valeur == null || valeur.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(valeur);
+        } catch (DateTimeParseException erreur) {
             return null;
         }
     }
