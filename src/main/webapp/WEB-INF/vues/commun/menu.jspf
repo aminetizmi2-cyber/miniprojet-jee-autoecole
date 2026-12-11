@@ -1,0 +1,11 @@
+<%@ page pageEncoding="UTF-8" %>
+
+<nav class="menu-principal" aria-label="Navigation principale">
+    <a href="${pageContext.request.contextPath}/app/tableau-de-bord">
+        Tableau de bord
+    </a>
+
+    <form method="post" action="${pageContext.request.contextPath}/deconnexion">
+        <button type="submit">Se d&eacute;connecter</button>
+    </form>
+</nav>
